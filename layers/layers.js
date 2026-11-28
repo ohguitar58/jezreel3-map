@@ -40,7 +40,7 @@ var lyr_Jehusadvance_1 = new ol.layer.Vector({
                 source:jsonSource_Jehusadvance_1, 
                 style: style_Jehusadvance_1,
                 popuplayertitle: '느고 진군 경로 (개략) / Neco\'s march (schematic)',
-                interactive: false,
+                interactive: true,
                 title: '느고 진군 경로 (개략) / Neco\'s march (schematic)'
             });
 var format_Ahaziahsflight_2 = new ol.format.GeoJSON();
