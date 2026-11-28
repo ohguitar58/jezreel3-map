@@ -99,7 +99,7 @@
         #legend .sw-r2 { width: 34px; height: 4px; background: repeating-linear-gradient(90deg, #28468c 0 9px, rgba(0,0,0,0) 9px 24px); flex: none; }
         #legend .sw-v { width: 18px; height: 18px; background: rgba(120,180,120,0.35); border: 1.5px solid rgba(70,130,70,0.7); flex: none; box-sizing: border-box; }
         /* Inset overview map: real Carchemish location with the whole schematic route */
-        #inset { position: absolute; right: 8px; top: 200px; width: 252px; height: 196px; z-index: 1000;
+        #inset { position: absolute; right: 8px; top: 200px; width: 330px; height: 290px; z-index: 1000;
             background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.35); overflow: hidden;
             font-family: sans-serif; }
         #inset .in-title { font-size: 13.5px; font-weight: bold; color: #172033; padding: 4px 8px 3px;
@@ -108,13 +108,13 @@
         #inset-map .ol-attribution { font-size: 9px; }
         @media (max-width: 650px) { #inset { top: auto; bottom: 8px; width: 172px; height: 136px; }
             #inset .in-title { font-size: 11px; } }
-        #inset .in-pop { display: none; position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 5;
+        .in-pop { display: none; position: fixed; width: 300px; max-width: 70vw; z-index: 1001; box-shadow: 0 2px 8px rgba(0,0,0,.3);
             background: rgba(255,255,255,0.97); border: 1px solid #bbb; border-radius: 6px; padding: 5px 8px;
-            font-size: 12px; line-height: 1.35; color: #172033; }
-        #inset .in-pop b { font-size: 12.5px; }
-        #inset .in-pop .ip-x { position: absolute; top: 1px; right: 6px; cursor: pointer; color: #666; font-size: 14px; }
+            font-size: 11px; line-height: 1.3; color: #172033; max-height: 150px; overflow-y: auto; }
+        .in-pop b { font-size: 12.5px; }
+        .in-pop .ip-x { position: absolute; top: 1px; right: 6px; cursor: pointer; color: #666; font-size: 14px; }
         @media (max-width: 900px) { #legend { font-size: 15px; top: 130px; max-width: 60vw; }
-            #inset { top: 232px; width: 220px; height: 168px; } }
+            #inset { top: 232px; width: 250px; height: 190px; } }
         @media (max-width: 650px) { #legend { font-size: 16px; top: 134px; } #map-title .t-ko { font-size: 20px; } #map-title .t-en { font-size: 15px; } #popup-content { max-width: 85vw; } #popup-content .pp-imgrow img.pp-img { height: 210px; } #pp-lightbox .lb-close { top: 4px; right: 10px; font-size: 44px; } }
         </style>
         <title>이스르엘이라 하라 3 · 요시야와 므깃도 / Call Him Jezreel 3 · Josiah at Megiddo</title>
@@ -254,14 +254,20 @@
                 [34.30, 31.42],   /* coastal road past Gaza */
                 [35.184, 32.585], /* 므깃도 Megiddo */
                 [36.72, 34.85],   /* up through Syria */
-                [38.01, 36.834]   /* 갈그미스 Carchemish */
+                [38.01, 36.834],  /* 갈그미스 Carchemish */
+                [39.031, 36.864]  /* 하란 Harran */
             ];
+            var harran = [39.031, 36.864];
+            var retreatLonLat = [[39.031, 36.864], [38.5, 36.05], [38.01, 36.834]];
             var carchemish = [38.01, 36.834];
             var egypt = [31.25, 29.95];
             function toMap(c) { return ol.proj.fromLonLat(c); }
             var routeFeat = new ol.Feature({ geometry: new ol.geom.LineString(routeLonLat.map(toMap)) });
             var carcFeat = new ol.Feature({ geometry: new ol.geom.Point(toMap(carchemish)) });
             var egyFeat = new ol.Feature({ geometry: new ol.geom.Point(toMap(egypt)) });
+            var harFeat = new ol.Feature({ geometry: new ol.geom.Point(toMap(harran)) });
+            var retFeat = new ol.Feature({ geometry: new ol.geom.LineString(retreatLonLat.map(toMap)) });
+            var retLab = new ol.Feature({ geometry: new ol.geom.Point(toMap([38.55, 35.98])) });
             var rectFeat = new ol.Feature();
             var rectLab = new ol.Feature();
             rectLab.setStyle(new ol.style.Style({
@@ -273,11 +279,11 @@
             var insetRouteStyle = new ol.style.Style({
                 stroke: new ol.style.Stroke({ color: '#db1e2a', width: 2.5, lineDash: [7, 6] })
             });
-            function labelStyle(txt, dy) {
+            function labelStyle(txt, dy, dx, align) {
                 return new ol.style.Style({
                     image: new ol.style.Circle({ radius: 4, fill: new ol.style.Fill({ color: '#db1e2a' }),
                         stroke: new ol.style.Stroke({ color: '#801119', width: 1.5 }) }),
-                    text: new ol.style.Text({ text: txt, offsetY: dy, font: 'bold 11.5px sans-serif',
+                    text: new ol.style.Text({ text: txt, offsetY: dy, offsetX: dx || 0, textAlign: align || 'center', font: 'bold 11.5px sans-serif',
                         fill: new ol.style.Fill({ color: '#172033' }),
                         stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 }) })
                 });
@@ -287,10 +293,26 @@
                 fill: new ol.style.Fill({ color: 'rgba(40,70,140,0.10)' })
             });
             routeFeat.setStyle(insetRouteStyle);
-            carcFeat.setStyle(labelStyle('갈그미스 / Carchemish', -14));
+            carcFeat.setStyle(labelStyle('갈그미스 / Carchemish', -13, -7, 'right'));
+            harFeat.setStyle(labelStyle('하란 / Harran', -13, 7, 'left'));
+            var retColor = '#e07b00';
+            retFeat.setStyle(function (f, res) {
+                var g = f.getGeometry(), c = g.getCoordinates(), n = c.length;
+                var a = c[n - 2], b0 = c[n - 1];
+                var ang = Math.atan2(b0[1] - a[1], b0[0] - a[0]);
+                var b = [b0[0] - (b0[0] - a[0]) * 0.18, b0[1] - (b0[1] - a[1]) * 0.18];
+                return [new ol.style.Style({ stroke: new ol.style.Stroke({ color: retColor, width: 2.5, lineDash: [3, 5] }) }),
+                    new ol.style.Style({ geometry: new ol.geom.Point(b),
+                        image: new ol.style.RegularShape({ points: 3, radius: 6, rotation: Math.PI / 2 - ang,
+                            displacement: [0, 0], fill: new ol.style.Fill({ color: retColor }),
+                            stroke: new ol.style.Stroke({ color: '#7a4200', width: 1 }) }) })];
+            });
+            retLab.setStyle(new ol.style.Style({ text: new ol.style.Text({ text: '퇴각 / retreat', font: 'bold 11px sans-serif',
+                textAlign: 'left', fill: new ol.style.Fill({ color: '#a85600' }),
+                stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 }) }) }));
             egyFeat.setStyle(labelStyle('애굽 / Egypt', -14));
             rectFeat.setStyle(rectStyle);
-            var insetSrc = new ol.source.Vector({ features: [routeFeat, carcFeat, egyFeat, rectFeat, rectLab] });
+            var insetSrc = new ol.source.Vector({ features: [routeFeat, retFeat, retLab, carcFeat, harFeat, egyFeat, rectFeat, rectLab] });
             window.insetMap = new ol.Map({
                 target: 'inset-map',
                 layers: [
@@ -301,20 +323,32 @@
                 interactions: [],
                 view: new ol.View({ center: toMap([34.6, 33.4]), zoom: 5 })
             });
-            window.insetMap.getView().fit(routeFeat.getGeometry().getExtent(), { padding: [30, 12, 30, 12] });
-            /* Carchemish point popup (bilingual): Neco's defeat by Nebuchadnezzar, Jer 46:2 */
+            window.insetMap.getView().fit(routeFeat.getGeometry().getExtent(), { padding: [40, 52, 30, 14] });
+            /* Carchemish point popup (bilingual): neutral note - upper Euphrates city, direction of Neco's 609 BC march (2 Chr 35:20) */
             var inPop = document.createElement('div');
             inPop.className = 'in-pop';
-            inPop.innerHTML = '<span class="ip-x">&times;</span><b>갈그미스 / Carchemish</b><br>' +
-                '애굽 왕 느고가 바벨론 왕 느부갓네살에게 패배한 곳 (약 BC 605, 렘 46:2)<br>' +
-                'Where Pharaoh Neco was defeated by King Nebuchadnezzar of Babylon (c. 605 BC, Jer 46:2)';
-            document.getElementById('inset').appendChild(inPop);
-            inPop.querySelector('.ip-x').addEventListener('click', function (e) {
-                e.stopPropagation(); inPop.style.display = 'none';
+            var popTexts = {
+                carc: '<b>갈그미스 / Carchemish</b><br>' +
+                    '유프라테스 강변의 애굽군 거점. 하란 공격에 실패한 뒤 이곳으로 돌아옴. 느고가 BC 609년에 진군한 방향 (대하 35:20)<br>' +
+                    'The Egyptian army\'s base on the Euphrates, where it returned after the failed attack on Harran. The direction Neco marched in 609 BC (2 Chr 35:20)',
+                har: '<b>하란 / Harran</b><br>' +
+                    'BC 609년 진군의 목적지. 앗수르 왕 앗수르-우발릿 2세와 애굽-앗수르 연합군이 유프라테스를 건너 하란을 공격했으나 실패함 (바벨론 연대기 BM 21901)<br>' +
+                    'Destination of the 609 BC march. The Assyrian king Ashur-uballit II and the Egyptian-Assyrian allied force crossed the Euphrates and attacked Harran, and failed (Babylonian Chronicle BM 21901)'
+            };
+            var popSrc = '<br><i>출처 / Source: biblehistory.net (Josiah and Necho); Horn, AUSS 5/1</i>';
+            document.body.appendChild(inPop);
+            inPop.addEventListener('click', function (e) {
+                if (e.target.classList.contains('ip-x')) { e.stopPropagation(); inPop.style.display = 'none'; }
             });
             insetMap.on('singleclick', function (evt) {
-                var hit = insetMap.forEachFeatureAtPixel(evt.pixel, function (f) { return f; }, { hitTolerance: 6 });
-                inPop.style.display = (hit === carcFeat) ? 'block' : 'none';
+                var hit = insetMap.forEachFeatureAtPixel(evt.pixel, function (f) { return (f === carcFeat || f === harFeat) ? f : null; }, { hitTolerance: 6 });
+                if (hit) {
+                    inPop.innerHTML = '<span class="ip-x">&times;</span>' + (hit === carcFeat ? popTexts.carc : popTexts.har) + popSrc;
+                    var ir = document.getElementById('inset').getBoundingClientRect();
+                    inPop.style.right = Math.max(8, window.innerWidth - ir.right) + 'px';
+                    inPop.style.top = (ir.bottom + 6) + 'px';
+                    inPop.style.display = 'block';
+                } else { inPop.style.display = 'none'; }
             });
             function syncRect() {
                 var ext = map.getView().calculateExtent(map.getSize());
