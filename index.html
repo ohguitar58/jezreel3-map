@@ -91,7 +91,7 @@
         #legend .lg-toggle { cursor: pointer; }
         #legend .lg-toggle input { width: 17px; height: 17px; margin: 0; flex: none; }
         #top-right-container, .ol-layerswitcher { display: none !important; }
-        #legend .sw-c { width: 16px; height: 16px; background: #db1e2a; border: 2px solid #801119; transform: rotate(45deg); flex: none; margin: 0 2px; }
+        #legend .sw-c { width: 16px; height: 16px; background: #1F2F6B; border: 2px solid #0b1236; transform: rotate(45deg); flex: none; margin: 0 2px; }
         #legend .sw-u { width: 18px; height: 18px; border-radius: 50%; background: #ebebeb; border: 2.5px dashed #3c3c3c; flex: none; box-sizing: border-box; }
         #legend .sw-r1 { width: 30px; height: 4px; background: repeating-linear-gradient(90deg, #db1e2a 0 8px, rgba(0,0,0,0) 8px 13px); flex: none; position: relative; margin-right: 6px; }
         #legend .sw-r1::after { content: ''; position: absolute; right: -5px; top: -5px; width: 0; height: 0;
@@ -99,10 +99,10 @@
         #legend .sw-r2 { width: 34px; height: 4px; background: repeating-linear-gradient(90deg, #28468c 0 9px, rgba(0,0,0,0) 9px 24px); flex: none; }
         #legend .sw-v { width: 18px; height: 18px; background: rgba(120,180,120,0.35); border: 1.5px solid rgba(70,130,70,0.7); flex: none; box-sizing: border-box; }
         /* Inset overview map: real Carchemish location with the whole schematic route */
-        #inset { position: absolute; right: 8px; top: 200px; width: 330px; height: 290px; z-index: 1000;
+        #inset { position: absolute; right: 8px; top: 200px; width: 660px; height: 580px; max-width: 72vw; max-height: calc(100vh - 212px); z-index: 1000;
             background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.35); overflow: hidden;
             font-family: sans-serif; }
-        #inset .in-title { font-size: 13.5px; font-weight: bold; color: #172033; padding: 4px 8px 3px;
+        #inset .in-title { font-size: 16px; font-weight: bold; color: #172033; padding: 4px 8px 3px;
             border-bottom: 1px solid #ddd; }
         #inset-map { width: 100%; height: calc(100% - 25px); }
         #inset-map .ol-attribution { font-size: 9px; }
@@ -110,12 +110,21 @@
             #inset .in-title { font-size: 11px; } }
         .in-pop { display: none; position: fixed; width: 300px; max-width: 70vw; z-index: 1001; box-shadow: 0 2px 8px rgba(0,0,0,.3);
             background: rgba(255,255,255,0.97); border: 1px solid #bbb; border-radius: 6px; padding: 5px 8px;
-            font-size: 11px; line-height: 1.3; color: #172033; max-height: 150px; overflow-y: auto; }
-        .in-pop b { font-size: 12.5px; }
+            font-size: 12.5px; line-height: 1.35; color: #172033; max-height: 230px; overflow-y: auto; }
+        .in-pop b { font-size: 14px; }
         .in-pop .ip-x { position: absolute; top: 1px; right: 6px; cursor: pointer; color: #666; font-size: 14px; }
         @media (max-width: 900px) { #legend { font-size: 15px; top: 130px; max-width: 60vw; }
-            #inset { top: 232px; width: 250px; height: 190px; } }
+            #inset { top: 176px; width: 420px; height: 283px; max-height: none; } }
         @media (max-width: 650px) { #legend { font-size: 16px; top: 134px; } #map-title .t-ko { font-size: 20px; } #map-title .t-en { font-size: 15px; } #popup-content { max-width: 85vw; } #popup-content .pp-imgrow img.pp-img { height: 210px; } #pp-lightbox .lb-close { top: 4px; right: 10px; font-size: 44px; } }
+        /* Full route button + zoomed-out state */
+        #fullroute { position: absolute; left: 8px; top: 104px; z-index: 1000; border: 1px solid #28468c; background: #fff;
+            color: #28468c; border-radius: 6px; padding: 6px 10px; font: bold 14px sans-serif; cursor: pointer;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.35); }
+        #fullroute:hover { background: #eef2fb; }
+        body.full-route #inset { display: none; }
+        /* narrow embeds: an open legend would sit over the inset, so the inset steps aside */
+        @media (max-width: 900px) { #legend:not(.collapsed) ~ #inset { display: none; } }
+        @media (max-width: 650px) { #inset { top: auto; bottom: 8px; width: 62vw; height: 34vh; } #fullroute { font-size: 12px; padding: 5px 8px; } }
         </style>
         <title>이스르엘이라 하라 3 · 요시야와 므깃도 / Call Him Jezreel 3 · Josiah at Megiddo</title>
     </head>
@@ -185,13 +194,141 @@
             }
             return out + '</td></tr>';
         }
+        /* Full route on the MAIN map (inline data, no extra files). Visible only when zoomed out
+           (resolution >= FULL_RES); at the Jezreel zoom the original route/sites layers show instead.
+           Route is schematic, not a surveyed path. */
+        var FULL_RES = 300;
+        var lyr_full_lines, lyr_full_pts;
+        (function () {
+            function m(c) { return ol.proj.fromLonLat(c); }
+            var routeLL = [[31.25, 29.95], [34.30, 31.42], [35.184, 32.585], [36.72, 34.85], [38.01, 36.834], [39.031, 36.864]];
+            var retreat = [];
+            (function () {
+                var p0 = m([39.031, 36.864]), p1 = m([38.55, 35.80]), p2 = m([38.01, 36.834]);
+                for (var i = 0; i <= 24; i++) {
+                    var s = i / 24, u = 1 - s;
+                    retreat.push([u * u * p0[0] + 2 * u * s * p1[0] + s * s * p2[0], u * u * p0[1] + 2 * u * s * p1[1] + s * s * p2[1]]);
+                }
+            })();
+            var routeF = new ol.Feature({ geometry: new ol.geom.LineString(routeLL.map(m)), kind: 'route' });
+            var retF = new ol.Feature({ geometry: new ol.geom.LineString(retreat), kind: 'retreat' });
+            var retLabF = new ol.Feature({ geometry: new ol.geom.Point(m([38.62, 35.83])), kind: 'retlab' });
+            function arrow(pt, ang, color, edge, r) {
+                return new ol.style.Style({ geometry: new ol.geom.Point(pt),
+                    image: new ol.style.RegularShape({ points: 3, radius: r, rotation: Math.PI / 2 - ang,
+                        fill: new ol.style.Fill({ color: color }), stroke: new ol.style.Stroke({ color: edge, width: 1.2 }) }) });
+            }
+            lyr_full_lines = new ol.layer.Vector({
+                source: new ol.source.Vector({ features: [routeF, retF, retLabF] }),
+                minResolution: FULL_RES, interactive: false,
+                style: function (f) {
+                    var k = f.get('kind');
+                    if (k === 'retlab') {
+                        return new ol.style.Style({ text: new ol.style.Text({ text: '퇴각 / retreat', font: (window.innerWidth <= 900 ? 'bold 13px' : 'bold 19px') + " 'Noto Sans CJK KR','Noto Sans',sans-serif",
+                            textAlign: 'left', fill: new ol.style.Fill({ color: '#a85600' }),
+                            stroke: new ol.style.Stroke({ color: '#ffffff', width: 4 }) }) });
+                    }
+                    var c = f.getGeometry().getCoordinates(), out;
+                    if (k === 'route') {
+                        out = [new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#db1e2a', width: 4, lineDash: [12, 9] }) })];
+                        for (var i = 1; i < c.length; i++) {
+                            var a = c[i - 1], b = c[i];
+                            var ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+                            var mid = (i === c.length - 1) ? [b[0] - (b[0] - a[0]) * 0.1, b[1] - (b[1] - a[1]) * 0.1] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                            out.push(arrow(mid, ang, '#db1e2a', '#801119', 9));
+                        }
+                        return out;
+                    }
+                    var n = c.length, a2 = c[n - 3], b2 = c[n - 1];
+                    var ang2 = Math.atan2(b2[1] - a2[1], b2[0] - a2[0]);
+                    return [new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#e07b00', width: 4, lineDash: [4, 8] }) }),
+                        arrow([b2[0] - (b2[0] - a2[0]) * 0.12, b2[1] - (b2[1] - a2[1]) * 0.12], ang2, '#e07b00', '#7a4200', 9)];
+                }
+            });
+            var SRC = '출처: biblehistory.net (Josiah and Necho), Horn (AUSS 5/1)';
+            var SRC_EN = 'Source: biblehistory.net (Josiah and Necho), Horn (AUSS 5/1)';
+            function pt(lonlat, props) {
+                props.status = '';
+                return new ol.Feature(Object.assign({ geometry: new ol.geom.Point(m(lonlat)) }, props));
+            }
+            var egyP = pt([31.25, 29.95], { name_ko: '애굽', name_en: 'Egypt', side: 'egy',
+                desc_ko: '느고 진군 경로의 출발점 (개략). 경로는 개략도이며 실제 측량 경로가 아님', desc_en: "Start of Neco's march (schematic). The route is a sketch, not a surveyed path",
+                ref_ko: '왕하 23:29', ref_en: '2 Kgs 23:29' });
+            var carcP = pt([38.01, 36.834], { name_ko: '갈그미스', name_en: 'Carchemish', side: 'carc',
+                desc_ko: '유프라테스 강변의 애굽군 거점. 하란 공격에 실패한 뒤 이곳으로 돌아옴. 느고가 BC 609년에 진군한 방향. ' + SRC,
+                desc_en: "The Egyptian army's base on the Euphrates, where it returned after the failed attack on Harran. The direction Neco marched in 609 BC. " + SRC_EN,
+                ref_ko: '대하 35:20', ref_en: '2 Chr 35:20' });
+            var harP = pt([39.031, 36.864], { name_ko: '하란', name_en: 'Harran', side: 'har',
+                desc_ko: 'BC 609년 진군의 목적지. 앗수르 왕 앗수르-우발릿 2세와 애굽-앗수르 연합군이 유프라테스를 건너 하란을 공격했으나 실패함. ' + SRC,
+                desc_en: 'Destination of the 609 BC march. The Assyrian king Ashur-uballit II and the Egyptian-Assyrian allied force crossed the Euphrates and attacked Harran, and failed. ' + SRC_EN,
+                ref_ko: '바벨론 연대기 BM 21901', ref_en: 'Babylonian Chronicle BM 21901' });
+            var SIDE = { egy: ['left', 14, 4], carc: ['right', -14, -22], har: ['left', 14, 0] };
+            lyr_full_pts = new ol.layer.Vector({
+                source: new ol.source.Vector({ features: [egyP, carcP, harP] }),
+                minResolution: FULL_RES, interactive: true,
+                popuplayertitle: "느고 진군 경로 (개략) / Neco's march (schematic)",
+                style: function (f) {
+                    var s = SIDE[f.get('side')], nar = window.innerWidth <= 900;
+                    return new ol.style.Style({
+                        image: new ol.style.Circle({ radius: nar ? 6 : 9, fill: new ol.style.Fill({ color: '#db1e2a' }),
+                            stroke: new ol.style.Stroke({ color: '#801119', width: 2.5 }) }),
+                        text: new ol.style.Text({ text: f.get('name_ko') + '\n' + f.get('name_en'), textAlign: s[0], offsetX: s[1], offsetY: s[2],
+                            font: (nar ? 'bold 16px' : 'bold 24px') + " 'Noto Sans CJK KR','Noto Sans',sans-serif", fill: new ol.style.Fill({ color: '#172033' }),
+                            stroke: new ol.style.Stroke({ color: '#ffffff', width: 5 }) })
+                    });
+                }
+            });
+            lyr_full_pts.set('fieldImages', { name_ko: 'TextEdit' });
+            lyr_full_pts.set('fieldAliases', { name_ko: 'name_ko' });
+            map.addLayer(lyr_full_lines);
+            map.addLayer(lyr_full_pts);
+            /* hide the Jezreel-scale layers once zoomed out so the two views never double up */
+            [lyr_Jehusadvance_1, lyr_Ahaziahsflight_2, lyr_sites_confirmed, lyr_sites_proposed, lyr_sites_labels].forEach(function (l) {
+                l.setMaxResolution(FULL_RES);
+            });
+
+            /* Confirmed-site diamonds in navy (남색). Overrides the red marker from the styles file;
+               the undetermined marker and Neco's red route are unchanged. */
+            lyr_sites_confirmed.setStyle(function (f) {
+                return new ol.style.Style({
+                    image: new ol.style.RegularShape({ radius: 16, points: 4, displacement: [0, 0],
+                        stroke: new ol.style.Stroke({ color: '#0b1236', width: 1.8 }),
+                        fill: new ol.style.Fill({ color: '#1F2F6B' }) }),
+                    zIndex: 10 });
+            });
+
+            /* Full route / Jezreel Valley toggle button */
+            var JEZ = ol.proj.transformExtent([35.00, 32.20, 35.55, 32.76], 'EPSG:4326', 'EPSG:3857');
+            var FULL = ol.proj.transformExtent([31.0, 29.7, 39.2, 37.0], 'EPSG:4326', 'EPSG:3857');
+            var btn = document.createElement('button');
+            btn.id = 'fullroute';
+            document.getElementById('map').appendChild(btn);
+            function zoomedOut() { return map.getView().getResolution() >= FULL_RES; }
+            function sync() {
+                var out = zoomedOut();
+                document.body.classList.toggle('full-route', out);
+                btn.textContent = out ? '이스르엘 평야 보기 / Jezreel Valley' : '전체 경로 보기 / Full route';
+            }
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (typeof overlayPopup !== 'undefined') { overlayPopup.setPosition(undefined); }
+                var lgb = document.getElementById('legend').getBoundingClientRect().bottom;
+                if (zoomedOut()) {
+                    map.getView().fit(JEZ, { size: map.getSize(), padding: [70, 40, 40, 40], duration: 700 });
+                } else {
+                    map.getView().fit(FULL, { size: map.getSize(), padding: (window.innerWidth <= 900) ? [Math.round(lgb) + 22, 100, 44, 110] : [Math.round(lgb) + 46, 150, 70, 150], duration: 700 });
+                }
+            });
+            map.on('moveend', sync);
+            sync();
+        })();
         /* Merged legend + layer toggles: one list, symbol and checkbox on the same row.
            The basemap stays drawn but has no row. */
         (function () {
             var toggles = [
                 {sw: 'sw-c', label: '확인된 장소 / Confirmed site', layers: [lyr_sites_confirmed]},
                 {sw: 'sw-u', label: '미정 / Undetermined', layers: [lyr_sites_proposed]},
-                {sw: 'sw-r1', label: "느고 진군 경로 (개략) / Neco's march (schematic)", layers: [lyr_Jehusadvance_1]},
+                {sw: 'sw-r1', label: "느고 진군 경로 (개략) / Neco's march (schematic)", layers: [lyr_Jehusadvance_1, lyr_full_lines, lyr_full_pts]},
                 {sw: 'sw-v', label: '이스르엘 평야 평지 / Jezreel Valley flat land', layers: [lyr_Jezreelflatland_3]}
             ];
             var lg = document.getElementById('legend');
@@ -271,9 +408,9 @@
             var rectFeat = new ol.Feature();
             var rectLab = new ol.Feature();
             rectLab.setStyle(new ol.style.Style({
-                text: new ol.style.Text({ text: '이 지도 / This map', font: 'bold 11px sans-serif',
+                text: new ol.style.Text({ text: '이 지도 / This map', font: 'bold 12.5px sans-serif',
                     offsetY: -10, textAlign: 'left',
-                    fill: new ol.style.Fill({ color: '#28468c' }),
+                    fill: new ol.style.Fill({ color: '#1e88e5' }),
                     stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 }) })
             }));
             var insetRouteStyle = new ol.style.Style({
@@ -283,14 +420,14 @@
                 return new ol.style.Style({
                     image: new ol.style.Circle({ radius: 4, fill: new ol.style.Fill({ color: '#db1e2a' }),
                         stroke: new ol.style.Stroke({ color: '#801119', width: 1.5 }) }),
-                    text: new ol.style.Text({ text: txt, offsetY: dy, offsetX: dx || 0, textAlign: align || 'center', font: 'bold 11.5px sans-serif',
+                    text: new ol.style.Text({ text: txt, offsetY: dy, offsetX: dx || 0, textAlign: align || 'center', font: 'bold 13px sans-serif',
                         fill: new ol.style.Fill({ color: '#172033' }),
                         stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 }) })
                 });
             }
             var rectStyle = new ol.style.Style({
-                stroke: new ol.style.Stroke({ color: '#28468c', width: 2 }),
-                fill: new ol.style.Fill({ color: 'rgba(40,70,140,0.10)' })
+                stroke: new ol.style.Stroke({ color: '#1e88e5', width: 2.5 }),
+                fill: new ol.style.Fill({ color: 'rgba(30,136,229,0.16)' })
             });
             routeFeat.setStyle(insetRouteStyle);
             carcFeat.setStyle(labelStyle('갈그미스 / Carchemish', -13, -7, 'right'));
@@ -307,7 +444,7 @@
                             displacement: [0, 0], fill: new ol.style.Fill({ color: retColor }),
                             stroke: new ol.style.Stroke({ color: '#7a4200', width: 1 }) }) })];
             });
-            retLab.setStyle(new ol.style.Style({ text: new ol.style.Text({ text: '퇴각 / retreat', font: 'bold 11px sans-serif',
+            retLab.setStyle(new ol.style.Style({ text: new ol.style.Text({ text: '퇴각 / retreat', font: 'bold 13px sans-serif',
                 textAlign: 'left', fill: new ol.style.Fill({ color: '#a85600' }),
                 stroke: new ol.style.Stroke({ color: '#ffffff', width: 3 }) }) }));
             egyFeat.setStyle(labelStyle('애굽 / Egypt', -14));
@@ -345,8 +482,8 @@
                 if (hit) {
                     inPop.innerHTML = '<span class="ip-x">&times;</span>' + (hit === carcFeat ? popTexts.carc : popTexts.har) + popSrc;
                     var ir = document.getElementById('inset').getBoundingClientRect();
-                    inPop.style.right = Math.max(8, window.innerWidth - ir.right) + 'px';
-                    inPop.style.top = (ir.bottom + 6) + 'px';
+                    inPop.style.right = Math.max(8, window.innerWidth - ir.left + 6) + 'px';
+                    inPop.style.top = ir.top + 'px';
                     inPop.style.display = 'block';
                 } else { inPop.style.display = 'none'; }
             });
