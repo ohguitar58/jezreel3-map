@@ -54,6 +54,7 @@
         #popup-content .pp-cert.confirmed { background: #fde2e4; color: #801119; }
         #popup-content .pp-cert.uncertain { background: #e8e8e8; color: #333; border: 1px dashed #555; }
         #popup-content ul.desc { list-style-type: disc; padding-left: 1.2em; margin: 4px 0; }
+        #popup-content .pp-note { font-size: 18px; font-weight: bold; color: #555; margin-top: 8px; border-top: 1px solid #ccc; padding-top: 6px; }
         #popup-content ul.desc li { margin-bottom: 0.3em; }
         #popup-content .pp-ref { font-size: 19px; color: #555; margin-top: 4px; }
         #popup-content img.pp-img { display: block; width: auto; max-width: 100% !important; height: auto; max-height: 56vh !important; border-radius: 6px; margin: 6px auto 2px; }
@@ -174,6 +175,7 @@
                 out += '<div class="pp-ph" style="height:170px;border:2px dashed #999;background:#f1f1f1;color:#666;display:flex;align-items:center;justify-content:center;text-align:center;margin:6px 0 2px;font-size:18px;">' + g('placeholder_ko') + '<br>' + g('placeholder_en') + '</div>';
             }
             out += ppBullets(g('desc_ko')) + ppBullets(g('desc_en'));
+            if (g('note_ko')) { out += '<div class="pp-note">번외 / Side note</div>' + ppBullets(g('note_ko')) + ppBullets(g('note_en')); }
             out += '<div class="pp-ref">' + g('ref_ko') + ' / ' + g('ref_en') + '</div>';
             if (g('name2_ko') || g('image2')) {
                 out += '<hr class="pp-sep" />' +
@@ -252,8 +254,10 @@
                 desc_en: "The Egyptian army's base on the Euphrates, where it returned after the failed attack on Harran. The direction Neco marched in 609 BC. " + SRC_EN,
                 ref_ko: '대하 35:20', ref_en: '2 Chr 35:20', status: 'confirmed', certainty: '확인 (confirmed)' });
             var harP = pt([39.031, 36.864], { name_ko: '하란', name_en: 'Harran', side: 'har',
-                desc_ko: '아브람의 가족이 우르에서 가나안으로 가다가 머문 도시. 데라가 가족을 데리고 우르를 떠나 이곳에 거류하다 죽었음 (창 11:31-32). 아브람은 이곳을 떠날 때 75세였음 (창 12:4). BC 609년 진군의 목적지로, 앗수르-애굽 연합군이 공격했으나 실패함. ' + SRC,
-                desc_en: "The city where Abram's family stopped on the way from Ur to Canaan. Terah took the family from Ur, settled here, and died here (Gen 11:31-32). Abram left Harran at age 75 (Gen 12:4). Destination of the 609 BC march, where the Assyrian-Egyptian force attacked and failed. " + SRC_EN,
+                desc_ko: 'BC 609년 진군의 목적지로, 앗수르-애굽 연합군이 공격했으나 실패함. ' + SRC,
+                desc_en: 'Destination of the 609 BC march, where the Assyrian-Egyptian force attacked and failed. ' + SRC_EN,
+                note_ko: '아브람의 가족이 우르에서 가나안으로 가다가 머문 도시. 데라가 우르를 떠나 이곳에 거류하다 죽었음 (창 11:31-32). 아브람은 이곳을 떠날 때 75세였음 (창 12:4).',
+                note_en: "The city where Abram's family stopped on the way from Ur to Canaan. Terah left Ur, settled here, and died here (Gen 11:31-32). Abram left Harran at age 75 (Gen 12:4).",
                 ref_ko: '바벨론 연대기 BM 21901; 창 11:31-32, 12:4', ref_en: 'Babylonian Chronicle BM 21901; Gen 11:31-32, 12:4', status: 'confirmed', certainty: '확인 (confirmed)' });
             var SIDE = { egy: ['left', 14, 4], carc: ['right', -14, -22], har: ['left', 14, 0] };
             lyr_full_pts = new ol.layer.Vector({
